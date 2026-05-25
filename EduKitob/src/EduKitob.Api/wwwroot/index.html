@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduKitob — Admin Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Onest', system-ui, -apple-system, sans-serif;
+    background: #FBF7EE; color: #14110F; min-height: 100vh;
+  }
+  .navbar {
+    background: #14110F; color: #FBF7EE; padding: 16px 32px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .navbar h1 { font-size: 22px; font-weight: 700; }
+  .navbar .user { font-size: 14px; opacity: 0.8; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 32px; }
+  .tabs {
+    display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;
+    background: #fff; padding: 8px; border-radius: 12px;
+    border: 1px solid rgba(20,17,15,0.08);
+  }
+  .tab {
+    padding: 10px 20px; border: none; background: none; cursor: pointer;
+    font-size: 14px; font-weight: 500; border-radius: 8px;
+    color: #6F665A; transition: all 0.2s;
+  }
+  .tab.active { background: #E67E22; color: white; }
+  .tab:hover:not(.active) { background: #F5EFE3; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: white; border-radius: 16px; padding: 24px;
+    border: 1px solid rgba(20,17,15,0.08); margin-bottom: 16px;
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .stat {
+    background: white; padding: 20px; border-radius: 12px;
+    border-left: 4px solid #E67E22;
+  }
+  .stat .label { font-size: 13px; color: #6F665A; margin-bottom: 4px; }
+  .stat .value { font-size: 28px; font-weight: 700; color: #14110F; }
+  .btn {
+    background: #E67E22; color: white; border: none; padding: 10px 20px;
+    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: #D35400; }
+  .btn-secondary { background: #6F665A; }
+  .input {
+    width: 100%; padding: 10px 14px; border: 1px solid rgba(20,17,15,0.15);
+    border-radius: 8px; font-size: 14px; margin-bottom: 12px;
+    font-family: inherit;
+  }
+  .input:focus { outline: none; border-color: #E67E22; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 12px; border-bottom: 1px solid rgba(20,17,15,0.08); font-size: 14px; }
+  th { background: #F5EFE3; font-weight: 600; }
+  tr:hover { background: #FAF6EC; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-success { background: #D4EDDA; color: #155724; }
+  .badge-warning { background: #FFF3CD; color: #856404; }
+  .badge-info { background: #D1ECF1; color: #0C5460; }
+  .badge-danger { background: #F8D7DA; color: #721C24; }
+  .login-box {
+    max-width: 400px; margin: 100px auto; padding: 40px;
+    background: white; border-radius: 16px; text-align: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  }
+  .login-box h2 { margin-bottom: 24px; font-size: 28px; }
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px;
+  }
+  .alert-error { background: #F8D7DA; color: #721C24; }
+  .alert-success { background: #D4EDDA; color: #155724; }
+  .book-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .book-card {
+    background: white; border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(20,17,15,0.08); transition: transform 0.2s;
+  }
+  .book-card:hover { transform: translateY(-4px); }
+  .book-card .cover {
+    height: 240px; background: linear-gradient(135deg, #E67E22, #D35400);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 48px;
+  }
+  .book-card .info { padding: 16px; }
+  .book-card .title { font-weight: 600; margin-bottom: 4px; font-size: 15px; }
+  .book-card .author { color: #9C9384; font-size: 13px; margin-bottom: 8px; }
+  .book-card .price { color: #E67E22; font-weight: 700; font-size: 18px; }
+  .book-card .old-price { color: #9C9384; text-decoration: line-through; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div id="loginView">
+  <div class="login-box">
+    <h2>📚 EduKitob Admin</h2>
+    <div id="loginError"></div>
+    <input class="input" id="phone" placeholder="+998901234567" value="+998901234567">
+    <input class="input" type="password" id="password" placeholder="Parol" value="Admin@123456">
+    <button class="btn" style="width:100%" onclick="login()">Kirish</button>
+    <p style="margin-top:16px; font-size:12px; color:#9C9384">
+      Default: +998901234567 / Admin@123456
+    </p>
+  </div>
+</div>
+
+<div id="appView" style="display:none">
+  <nav class="navbar">
+    <h1>📚 EduKitob Admin</h1>
+    <div class="user">
+      <span id="userName"></span> · <a href="#" onclick="logout()" style="color:#E67E22; text-decoration:none">Chiqish</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+      <button class="tab" onclick="showTab('books')">📚 Kitoblar</button>
+      <button class="tab" onclick="showTab('orders')">📦 Buyurtmalar</button>
+      <button class="tab" onclick="showTab('users')">👥 Foydalanuvchilar</button>
+      <button class="tab" onclick="showTab('reports')">📈 Hisobotlar</button>
+    </div>
+
+    <div id="dashboard" class="panel active">
+      <div class="stats-grid" id="statsGrid">Yuklanmoqda...</div>
+      <div class="card">
+        <h3 style="margin-bottom:16px">🏆 TOP Kitoblar</h3>
+        <div id="topBooks">Yuklanmoqda...</div>
+      </div>
+    </div>
+
+    <div id="books" class="panel">
+      <div class="card">
+        <h3 style="margin-bottom:16px">Kitoblar katalogi</h3>
+        <div class="book-grid" id="booksGrid">Yuklanmoqda...</div>
+      </div>
+    </div>
+
+    <div id="orders" class="panel">
+      <div class="card">
+        <h3 style="margin-bottom:16px">Buyurtmalar</h3>
+        <div id="ordersTable">Yuklanmoqda...</div>
+      </div>
+    </div>
+
+    <div id="users" class="panel">
+      <div class="card">
+        <h3 style="margin-bottom:16px">Foydalanuvchilar</h3>
+        <div id="usersTable">Yuklanmoqda...</div>
+      </div>
+    </div>
+
+    <div id="reports" class="panel">
+      <div class="card">
+        <h3 style="margin-bottom:16px">📈 Excel Hisobotlar</h3>
+        <p style="margin-bottom:16px; color:#6F665A">Pastdagi tugmalardan birini bosib, Excel faylni yuklab oling:</p>
+        <button class="btn" onclick="downloadReport('orders/excel', 'buyurtmalar.xlsx')">📦 Buyurtmalar</button>
+        <button class="btn" onclick="downloadReport('books/stock-excel', 'zaxira.xlsx')">📚 Kitoblar zaxirasi</button>
+        <button class="btn" onclick="downloadReport('users/excel', 'foydalanuvchilar.xlsx')">👥 Foydalanuvchilar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+let token = localStorage.getItem('edukitob_token');
+let user = JSON.parse(localStorage.getItem('edukitob_user') || 'null');
+
+if (token && user) showApp();
+
+async function api(path, options = {}) {
+  const res = await fetch(`${API}/api${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers
+    }
+  });
+  if (res.status === 401) { logout(); return null; }
+  if (!res.ok) throw new Error((await res.json()).error || 'Xato');
+  return res.headers.get('content-type')?.includes('application/json') ? res.json() : res;
+}
+
+async function login() {
+  const phone = document.getElementById('phone').value;
+  const password = document.getElementById('password').value;
+  const errBox = document.getElementById('loginError');
+  errBox.innerHTML = '';
+
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Xato');
+    token = data.accessToken;
+    user = data.user;
+    localStorage.setItem('edukitob_token', token);
+    localStorage.setItem('edukitob_user', JSON.stringify(user));
+    showApp();
+  } catch (e) {
+    errBox.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function logout() {
+  localStorage.clear();
+  token = null;
+  user = null;
+  document.getElementById('loginView').style.display = '';
+  document.getElementById('appView').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('appView').style.display = '';
+  document.getElementById('userName').textContent = user?.fullName || '';
+  loadDashboard();
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById(name).classList.add('active');
+  ({ dashboard: loadDashboard, books: loadBooks, orders: loadOrders, users: loadUsers }[name])?.();
+}
+
+async function loadDashboard() {
+  try {
+    const stats = await api('/dashboard/stats');
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat"><div class="label">Jami foydalanuvchilar</div><div class="value">${stats.users.total}</div></div>
+      <div class="stat"><div class="label">Repetitorlar</div><div class="value">${stats.users.repetitorlar}</div></div>
+      <div class="stat"><div class="label">Jami kitoblar</div><div class="value">${stats.books.total}</div></div>
+      <div class="stat"><div class="label">Jami buyurtmalar</div><div class="value">${stats.orders.total}</div></div>
+      <div class="stat"><div class="label">Bugungi buyurtmalar</div><div class="value">${stats.orders.today}</div></div>
+      <div class="stat"><div class="label">Bu oylik daromad</div><div class="value">${formatMoney(stats.revenue.thisMonth)}</div></div>
+    `;
+
+    const top = await api('/dashboard/top-books?count=5');
+    document.getElementById('topBooks').innerHTML = top.length === 0
+      ? '<p style="color:#9C9384">Hali sotuvlar yo\'q</p>'
+      : '<table><thead><tr><th>#</th><th>Kitob</th><th>Nashriyot</th><th>Sotildi</th><th>Daromad</th></tr></thead><tbody>' +
+        top.map((b, i) => `<tr><td>${i+1}</td><td>${b.title}</td><td>${b.nashriyot}</td><td>${b.soldCount}</td><td>${formatMoney(b.revenue)}</td></tr>`).join('') +
+        '</tbody></table>';
+  } catch (e) { console.error(e); }
+}
+
+async function loadBooks() {
+  try {
+    const res = await api('/books?pageSize=24');
+    document.getElementById('booksGrid').innerHTML = res.items.map(b => `
+      <div class="book-card">
+        <div class="cover">📖</div>
+        <div class="info">
+          <div class="title">${b.title}</div>
+          <div class="author">${b.author || ''} · ${b.nashriyotName}</div>
+          <div>
+            <span class="price">${formatMoney(b.effectivePrice)}</span>
+            ${b.discountPrice ? `<span class="old-price"> ${formatMoney(b.price)}</span>` : ''}
+          </div>
+          <div style="margin-top:8px">
+            <span class="badge ${b.stockQuantity > 0 ? 'badge-success' : 'badge-danger'}">
+              ${b.stockQuantity > 0 ? `${b.stockQuantity} ta` : 'Tugagan'}
+            </span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) { console.error(e); }
+}
+
+async function loadOrders() {
+  try {
+    const res = await api('/orders?pageSize=20');
+    if (res.items.length === 0) {
+      document.getElementById('ordersTable').innerHTML = '<p style="color:#9C9384">Buyurtmalar yo\'q</p>';
+      return;
+    }
+    document.getElementById('ordersTable').innerHTML = `
+      <table>
+        <thead><tr><th>№</th><th>Mijoz</th><th>Telefon</th><th>Holat</th><th>Summa</th><th>Sana</th></tr></thead>
+        <tbody>${res.items.map(o => `
+          <tr>
+            <td>${o.orderNumber}</td>
+            <td>${o.userFullName}</td>
+            <td>${o.userPhone}</td>
+            <td><span class="badge badge-info">${o.statusLabel}</span></td>
+            <td>${formatMoney(o.totalAmount)}</td>
+            <td>${new Date(o.createdAt).toLocaleDateString('uz-UZ')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (e) { console.error(e); }
+}
+
+async function loadUsers() {
+  try {
+    const res = await api('/users?pageSize=20');
+    document.getElementById('usersTable').innerHTML = `
+      <table>
+        <thead><tr><th>F.I.SH</th><th>Telefon</th><th>Rol</th><th>Viloyat</th><th>Faol</th></tr></thead>
+        <tbody>${res.items.map(u => `
+          <tr>
+            <td>${u.fullName}</td>
+            <td>${u.phone}</td>
+            <td><span class="badge badge-info">${u.role}</span></td>
+            <td>${u.regionName || '—'}</td>
+            <td><span class="badge ${u.isActive ? 'badge-success' : 'badge-danger'}">${u.isActive ? 'Ha' : 'Yoʻq'}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (e) { console.error(e); }
+}
+
+async function downloadReport(path, filename) {
+  try {
+    const res = await fetch(`${API}/api/reports/${path}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error('Xato');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) { alert(e.message); }
+}
+
+function formatMoney(n) {
+  return new Intl.NumberFormat('uz-UZ').format(n || 0) + ' so\'m';
+}
+</script>
+</body>
+</html>

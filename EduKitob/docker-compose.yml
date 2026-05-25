@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  edukitob-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: edukitob-db
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=EduKitob@2025!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - edukitob_db_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "EduKitob@2025!", "-C", "-Q", "SELECT 1"]
+      interval: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - edukitob-net
+
+  edukitob-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edukitob-api
+    depends_on:
+      edukitob-db:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=edukitob-db,1433;Database=EduKitobDb;User Id=sa;Password=EduKitob@2025!;TrustServerCertificate=True;
+      - Jwt__Secret=EduKitob_ProductionSecret_ChangeMe_MustBe32CharsOrMore_2025!
+      - Jwt__Issuer=edukitob.uz
+      - Jwt__Audience=edukitob-users
+      - Telegram__BotToken=8676848276:AAGD5cOIskqDKfiDUqDnul6u7welCgW1oUY
+      - Telegram__WebhookSecret=edukitob-webhook-secret-2025
+    ports:
+      - "8080:8080"
+    volumes:
+      - edukitob_uploads:/app/wwwroot/uploads
+    networks:
+      - edukitob-net
+    restart: unless-stopped
+
+volumes:
+  edukitob_db_data:
+  edukitob_uploads:
+
+networks:
+  edukitob-net:
+    driver: bridge

@@ -1,0 +1,6 @@
+@EduKitob.Api_HostAddress = http://localhost:5191
+
+GET {{EduKitob.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

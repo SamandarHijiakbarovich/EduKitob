@@ -1,0 +1,23 @@
+﻿## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.DotSettings.user
+
+## User secrets
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+## Migrations (ixtiyoriy - migration history uchun saqlash mumkin)
+# **/Migrations/
+
+## Logs
+logs/
+**/logs/
+*.log
+
+## Rider/VS
+.idea/
+.vscode/

@@ -1,0 +1,191 @@
+{
+  "info": {
+    "name": "EduKitob API",
+    "description": "EduKitob Platform — Ta'lim kitoblari agregatori API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "edukitob-api-collection"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+998901234567\",\n  \"password\": \"Admin@123456\"\n}" }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 200) {","  const json = pm.response.json();","  pm.collectionVariables.set('accessToken', json.accessToken);","  pm.collectionVariables.set('refreshToken', json.refreshToken);","}"] }
+          }]
+        },
+        {
+          "name": "Register Repetitor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Ali Valiyev\",\n  \"phone\": \"+998901112233\",\n  \"password\": \"Test@12345\"\n}" }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/refresh", "host": ["{{baseUrl}}"], "path": ["api","auth","refresh"] },
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }
+          }
+        },
+        { "name": "Logout", "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/api/auth/logout", "host":["{{baseUrl}}"],"path":["api","auth","logout"] } } }
+      ]
+    },
+    {
+      "name": "📱 OTP",
+      "item": [
+        {
+          "name": "Send OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/otp/send", "host":["{{baseUrl}}"],"path":["api","otp","send"] },
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+998901112233\"\n}" }
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/otp/verify", "host":["{{baseUrl}}"],"path":["api","otp","verify"] },
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+998901112233\",\n  \"code\": \"123456\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📚 Books",
+      "item": [
+        { "name": "Get All Books", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books?page=1&pageSize=20", "host":["{{baseUrl}}"],"path":["api","books"],"query":[{"key":"page","value":"1"},{"key":"pageSize","value":"20"}] } } },
+        { "name": "Featured Books", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/featured?count=10", "host":["{{baseUrl}}"],"path":["api","books","featured"],"query":[{"key":"count","value":"10"}] } } },
+        { "name": "Search Books", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books/search?q=DTM", "host":["{{baseUrl}}"],"path":["api","books","search"],"query":[{"key":"q","value":"DTM"}] } } },
+        { "name": "Filter Books", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/books?search=&minPrice=20000&maxPrice=50000&sortBy=price&sortDesc=false", "host":["{{baseUrl}}"],"path":["api","books"],"query":[{"key":"search","value":""},{"key":"minPrice","value":"20000"},{"key":"maxPrice","value":"50000"},{"key":"sortBy","value":"price"},{"key":"sortDesc","value":"false"}] } } },
+        {
+          "name": "Create Book [Admin]",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/books", "host":["{{baseUrl}}"],"path":["api","books"] },
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Yangi Test Kitob\",\n  \"author\": \"Test Muallif\",\n  \"description\": \"Kitob tavsifi\",\n  \"price\": 30000,\n  \"stockQuantity\": 100,\n  \"nashriyotId\": \"NASHRIYOT_GUID\",\n  \"categoryId\": \"CATEGORY_GUID\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛒 Cart",
+      "item": [
+        { "name": "Get Cart", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/cart", "host":["{{baseUrl}}"],"path":["api","cart"] } } },
+        {
+          "name": "Add to Cart",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/cart/add", "host":["{{baseUrl}}"],"path":["api","cart","add"] },
+            "body": { "mode": "raw", "raw": "{\n  \"bookId\": \"BOOK_GUID\",\n  \"quantity\": 2\n}" }
+          }
+        },
+        { "name": "Clear Cart", "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/cart/clear", "host":["{{baseUrl}}"],"path":["api","cart","clear"] } } }
+      ]
+    },
+    {
+      "name": "📦 Orders",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/orders", "host":["{{baseUrl}}"],"path":["api","orders"] },
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    { \"bookId\": \"BOOK_GUID\", \"quantity\": 1 }\n  ],\n  \"deliveryAddress\": \"Toshkent sh., Chilonzor 10\",\n  \"note\": \"Tezroq yetkazib bering\"\n}" }
+          }
+        },
+        { "name": "My Orders", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/orders/my?page=1&pageSize=20", "host":["{{baseUrl}}"],"path":["api","orders","my"],"query":[{"key":"page","value":"1"},{"key":"pageSize","value":"20"}] } } },
+        { "name": "All Orders [Admin]", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/orders?page=1&pageSize=20", "host":["{{baseUrl}}"],"path":["api","orders"],"query":[{"key":"page","value":"1"},{"key":"pageSize","value":"20"}] } } },
+        {
+          "name": "Update Status [Admin]",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/orders/ORDER_GUID/status", "host":["{{baseUrl}}"],"path":["api","orders","ORDER_GUID","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": 2,\n  \"comment\": \"Tasdiqlandi\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏢 Catalog",
+      "item": [
+        { "name": "Categories", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/categories", "host":["{{baseUrl}}"],"path":["api","categories"] } } },
+        { "name": "Regions", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/regions", "host":["{{baseUrl}}"],"path":["api","regions"] } } },
+        { "name": "Nashriyotlar", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/nashriyotlar", "host":["{{baseUrl}}"],"path":["api","nashriyotlar"] } } },
+        { "name": "Dillerlar", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/dillerlar", "host":["{{baseUrl}}"],"path":["api","dillerlar"] } } }
+      ]
+    },
+    {
+      "name": "📊 Dashboard [Admin]",
+      "item": [
+        { "name": "Stats", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/dashboard/stats", "host":["{{baseUrl}}"],"path":["api","dashboard","stats"] } } },
+        { "name": "Revenue Chart", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/dashboard/revenue-chart", "host":["{{baseUrl}}"],"path":["api","dashboard","revenue-chart"] } } },
+        { "name": "Top Books", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/dashboard/top-books", "host":["{{baseUrl}}"],"path":["api","dashboard","top-books"] } } },
+        { "name": "Orders by Region", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/dashboard/orders-by-region", "host":["{{baseUrl}}"],"path":["api","dashboard","orders-by-region"] } } }
+      ]
+    },
+    {
+      "name": "📈 Reports [Admin]",
+      "item": [
+        { "name": "Orders Excel", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/reports/orders/excel", "host":["{{baseUrl}}"],"path":["api","reports","orders","excel"] } } },
+        { "name": "Books Stock Excel", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/reports/books/stock-excel", "host":["{{baseUrl}}"],"path":["api","reports","books","stock-excel"] } } },
+        { "name": "Users Excel", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/reports/users/excel", "host":["{{baseUrl}}"],"path":["api","reports","users","excel"] } } }
+      ]
+    },
+    {
+      "name": "💳 Payments",
+      "item": [
+        {
+          "name": "Create Payment Link",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/payments/create-link", "host":["{{baseUrl}}"],"path":["api","payments","create-link"] },
+            "body": { "mode": "raw", "raw": "{\n  \"orderId\": \"ORDER_GUID\",\n  \"provider\": \"click\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Users",
+      "item": [
+        { "name": "My Profile", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/users/me", "host":["{{baseUrl}}"],"path":["api","users","me"] } } },
+        { "name": "All Users [Admin]", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/users?page=1&pageSize=20", "host":["{{baseUrl}}"],"path":["api","users"],"query":[{"key":"page","value":"1"},{"key":"pageSize","value":"20"}] } } }
+      ]
+    },
+    {
+      "name": "❤️ Health",
+      "item": [
+        { "name": "Health Check", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/health", "host":["{{baseUrl}}"],"path":["api","health"] } } }
+      ]
+    }
+  ]
+}
