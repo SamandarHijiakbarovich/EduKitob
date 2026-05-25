@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* ============================================================
+   EduKitob — Official Design Tokens
+   ============================================================ */
+:root {
+  /* Brand navy */
+  --green-50:  #ECEEF1;
+  --green-100: #D2D8DF;
+  --green-500: #3B4D60;
+  --green-600: #2C3E50;
+  --green-700: #213040;
+  --green-800: #182330;
+
+  /* Brand orange */
+  --orange-50:  #FDF1E5;
+  --orange-100: #FADEC0;
+  --orange-300: #EE9A4B;
+  --orange-500: #E67E22;
+  --orange-600: #C4691A;
+  --orange-700: #985013;
+
+  /* Cream */
+  --cream-50:  #FDFBF6;
+  --cream-100: #FBF7EE;
+  --cream-200: #F7F2E8;
+  --cream-300: #EFE7D4;
+
+  /* Ink */
+  --ink-300: #9C9384;
+  --ink-400: #6F665A;
+  --ink-500: #4A4339;
+  --ink-700: #1F1B17;
+  --ink-800: #14110F;
+
+  /* Semantic */
+  --bg-page: var(--cream-100);
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: var(--cream-200);
+  --bg-sunken: var(--cream-300);
+
+  --fg-1: var(--ink-800);
+  --fg-2: var(--ink-500);
+  --fg-3: var(--ink-400);
+  --fg-4: var(--ink-300);
+
+  --brand-primary: var(--green-600);
+  --brand-primary-hover: var(--green-700);
+  --brand-secondary: var(--orange-500);
+  --brand-secondary-hover: var(--orange-600);
+
+  --border-subtle: rgba(20, 17, 15, 0.08);
+  --border-default: rgba(20, 17, 15, 0.14);
+
+  --shadow-md: 0 4px 12px rgba(20, 17, 15, 0.08), 0 1px 3px rgba(20, 17, 15, 0.05);
+  --shadow-lg: 0 12px 28px rgba(20, 17, 15, 0.10), 0 4px 8px rgba(20, 17, 15, 0.06);
+  --shadow-book: 0 12px 24px -8px rgba(230, 126, 34, 0.20), 0 6px 12px -6px rgba(20, 17, 15, 0.18);
+
+  --background: var(--bg-page);
+  --foreground: var(--fg-1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  /* Cream */
+  --color-cream: var(--cream-100);
+  --color-cream-soft: var(--cream-50);
+  --color-cream-deep: var(--cream-200);
+  --color-cream-sunken: var(--cream-300);
+
+  /* Navy (formerly --navy) */
+  --color-navy: var(--green-600);
+  --color-navy-soft: var(--green-500);
+  --color-navy-deep: var(--green-700);
+  --color-navy-dark: var(--green-800);
+
+  /* Orange */
+  --color-orange: var(--orange-500);
+  --color-orange-dark: var(--orange-600);
+  --color-orange-light: var(--orange-100);
+  --color-orange-soft: var(--orange-50);
+
+  /* Ink */
+  --color-ink: var(--ink-800);
+  --color-warm-gray: var(--ink-400);
+  --color-warm-light: var(--ink-300);
+
+  --font-sans: var(--font-onest);
+  --font-display: var(--font-bricolage);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-onest), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Typography */
+.font-display {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 24px;
+}
+
+.card-book {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms;
+}
+.card-book:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-book);
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--cream-50); }
+::-webkit-scrollbar-thumb { background: var(--ink-300); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-400); }
+
+::selection { background: var(--green-100); color: var(--green-800); }

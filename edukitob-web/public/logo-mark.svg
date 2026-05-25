@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="EduKitob mark">
+  
+  <path d="M50 4 L57.5 20.5 L75 22.5 L62 34 L65.5 51 L50 42.5 L34.5 51 L38 34 L25 22.5 L42.5 20.5 Z" fill="#E67E22"></path>
+  
+  
+  <path d="M10 64 L48 60 L48 88 L10 88 Z" fill="#2C3E50"></path>
+  
+  <path d="M52 60 L90 64 L90 88 L52 88 Z" fill="#2C3E50" opacity="0.55"></path>
+  
+  <path d="M48 60 L48 88 M52 60 L52 88" stroke="#2C3E50" stroke-width="1.5" stroke-linecap="round"></path>
+  
+  <g stroke="#E67E22" stroke-width="1.5" stroke-linecap="round" opacity="0.85">
+    <line x1="16" y1="72" x2="40" y2="69.5"></line>
+    <line x1="16" y1="78" x2="36" y2="76"></line>
+  </g>
+</svg>
