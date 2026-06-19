@@ -41,6 +41,14 @@ public class FilesController(IWebHostEnvironment env) : BaseController
         return result;
     }
 
+    /// <summary>To'lov cheki (karta o'tkazmasi skrinshoti) yuklash</summary>
+    [HttpPost("upload/receipt")]
+    public async Task<IActionResult> UploadReceipt(IFormFile file, CancellationToken ct)
+    {
+        var result = await SaveFileAsync(file, "receipts", ct);
+        return result;
+    }
+
     private async Task<IActionResult> SaveFileAsync(IFormFile file, string subFolder, CancellationToken ct)
     {
         if (file is null || file.Length == 0)

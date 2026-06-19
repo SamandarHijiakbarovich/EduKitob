@@ -2,11 +2,19 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { adminApi } from "@/lib/api";
+import { adminApi, paymentsApi } from "@/lib/api";
+import { imageUrl } from "@/lib/imageUrl";
 import { formatMoney, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
-import { Truck, ExternalLink } from "lucide-react";
+import { Truck, ExternalLink, Check, Receipt } from "lucide-react";
 import Link from "next/link";
+
+const PAYMENT_BADGES: Record<string, { label: string; color: string }> = {
+  Kutilmoqda: { label: "To'lov kutilmoqda", color: "bg-gray-100 text-gray-600" },
+  TasdiqKutilmoqda: { label: "Tasdiq kutilmoqda", color: "bg-amber-100 text-amber-700" },
+  Tolangan: { label: "To'langan", color: "bg-green-100 text-green-700" },
+  BekorQilindi: { label: "Bekor qilindi", color: "bg-red-100 text-red-700" },
+};
 
 const STATUSES = [
   { value: 1, label: "Yangi", color: "bg-blue-100 text-blue-700" },
@@ -35,6 +43,15 @@ export default function AdminOrdersPage() {
       qc.invalidateQueries({ queryKey: ["admin", "orders"] });
     },
     onError: () => toast.error("Xato"),
+  });
+
+  const confirmPayment = useMutation({
+    mutationFn: (id: string) => paymentsApi.confirm(id),
+    onSuccess: () => {
+      toast.success("💳 To'lov tasdiqlandi");
+      qc.invalidateQueries({ queryKey: ["admin", "orders"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.error || "Tasdiqlab bo'lmadi"),
   });
 
   const dispatch = useMutation({
@@ -82,6 +99,7 @@ export default function AdminOrdersPage() {
                 <th className="px-4 py-3">Telefon</th>
                 <th className="px-4 py-3">Sana</th>
                 <th className="px-4 py-3">Sum</th>
+                <th className="px-4 py-3">To&apos;lov</th>
                 <th className="px-4 py-3">Holat</th>
                 <th className="px-4 py-3 text-right">Amal</th>
               </tr>
@@ -94,6 +112,38 @@ export default function AdminOrdersPage() {
                   <td className="px-4 py-3 text-warm-gray">{o.userPhone}</td>
                   <td className="px-4 py-3 text-warm-gray">{formatDateTime(o.createdAt)}</td>
                   <td className="px-4 py-3 font-bold">{formatMoney(o.totalAmount)}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-col gap-1.5 items-start">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
+                          PAYMENT_BADGES[o.paymentStatus]?.color || "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {PAYMENT_BADGES[o.paymentStatus]?.label || o.paymentStatusLabel}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {o.paymentReceiptUrl && (
+                          <a
+                            href={imageUrl(o.paymentReceiptUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-navy hover:text-orange underline"
+                          >
+                            <Receipt className="w-3 h-3" /> Chek
+                          </a>
+                        )}
+                        {o.paymentStatus === "TasdiqKutilmoqda" && (
+                          <button
+                            onClick={() => confirmPayment.mutate(o.id)}
+                            disabled={confirmPayment.isPending}
+                            className="inline-flex items-center gap-1 bg-green-600/10 hover:bg-green-600/20 text-green-700 px-2 py-0.5 rounded-md text-[11px] font-medium disabled:opacity-50"
+                          >
+                            <Check className="w-3 h-3" /> Tasdiqlash
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </td>
                   <td className="px-4 py-3">
                     <select
                       value={STATUSES.find((s) => s.label === o.statusLabel)?.value || 1}

@@ -1,3 +1,6 @@
+using EduKitob.Application.Services.Interfaces;
+using EduKitob.Domain.Entities;
+using EduKitob.Domain.Enums;
 using EduKitob.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,19 +9,172 @@ using Microsoft.EntityFrameworkCore;
 namespace EduKitob.Api.Controllers;
 
 /// <summary>
-/// To'lov tizimlari: Click, Payme, Naqd
-/// Eslatma: Bu placeholder. Haqiqiy integratsiya uchun
-/// Click va Payme API kalitlarini olish va imzolarni tekshirish kerak.
+/// To'lov tizimlari.
+/// • Karta orqali o'tkazma — hozir ishlaydi (admin sozlagan kartaga to'lov + chek yuklash + admin tasdig'i).
+/// • Naqd — yetkazib berishda to'lov.
+/// • Click / Payme — config'dan kalitlar olinadi; "Enabled": true qilingach faollashadi (placeholder).
 /// </summary>
 [Tags("Payments")]
-public class PaymentsController(AppDbContext db) : BaseController
+public class PaymentsController(
+    AppDbContext db,
+    IConfiguration config,
+    INotificationService notify,
+    IAuditService audit) : BaseController
 {
-    /// <summary>Click webhook (Click.uz to'lov tasdig'i)</summary>
+    /// <summary>Mavjud to'lov usullari va karta rekvizitlari (foydalanuvchiga ko'rsatish uchun)</summary>
+    [Authorize]
+    [HttpGet("methods")]
+    public IActionResult GetMethods()
+    {
+        var card = config.GetSection("Payments:Card");
+        return Ok(new
+        {
+            card = new
+            {
+                enabled = card.GetValue("Enabled", false),
+                cardNumber = card["CardNumber"],
+                cardHolder = card["CardHolder"],
+                bank = card["Bank"]
+            },
+            cashEnabled = true,
+            clickEnabled = config.GetValue("Payments:Click:Enabled", false),
+            paymeEnabled = config.GetValue("Payments:Payme:Enabled", false)
+        });
+    }
+
+    /// <summary>Naqd to'lovni tanlash (yetkazib berishda to'lanadi)</summary>
+    [Authorize]
+    [HttpPost("{orderId:guid}/cash")]
+    public async Task<IActionResult> ChooseCash(Guid orderId, CancellationToken ct)
+    {
+        var order = await GetOwnOrderAsync(orderId, ct);
+        if (order is null) return NotFound(new { error = "Buyurtma topilmadi" });
+
+        order.PaymentMethod = PaymentMethod.Naqd;
+        order.PaymentStatus = PaymentStatus.Kutilmoqda;
+        await db.SaveChangesAsync(ct);
+
+        return Ok(new { message = "Naqd to'lov tanlandi. Kuryer yetkazib berishda to'lovni qabul qiladi." });
+    }
+
+    /// <summary>Karta o'tkazmasi cheki (skrinshot URL)ni yuborish — admin tasdig'iga qoldiriladi</summary>
+    [Authorize]
+    [HttpPost("{orderId:guid}/submit-receipt")]
+    public async Task<IActionResult> SubmitReceipt(Guid orderId, [FromBody] SubmitReceiptRequest request, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.ReceiptUrl))
+            return BadRequest(new { error = "Chek (rasm) yuklanmagan" });
+
+        var order = await GetOwnOrderAsync(orderId, ct);
+        if (order is null) return NotFound(new { error = "Buyurtma topilmadi" });
+
+        if (order.PaymentStatus == PaymentStatus.Tolangan)
+            return BadRequest(new { error = "Bu buyurtma allaqachon to'langan" });
+
+        order.PaymentMethod = PaymentMethod.Karta;
+        order.PaymentStatus = PaymentStatus.TasdiqKutilmoqda;
+        order.PaymentReceiptUrl = request.ReceiptUrl;
+        await db.SaveChangesAsync(ct);
+
+        await audit.LogAsync("PaymentReceiptSubmitted", "Order", order.Id,
+            $"#{order.OrderNumber}: karta cheki yuklandi", userId: CurrentUserId, ct: ct);
+
+        return Ok(new { message = "Chek qabul qilindi. To'lov admin tomonidan tasdiqlanadi.", paymentStatus = order.PaymentStatus.ToString() });
+    }
+
+    /// <summary>To'lovni tasdiqlash (Admin / Diller) — chekni ko'rgach</summary>
+    [Authorize(Roles = "Admin,Diller")]
+    [HttpPost("{orderId:guid}/confirm")]
+    public async Task<IActionResult> ConfirmPayment(Guid orderId, CancellationToken ct)
+    {
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct);
+        if (order is null) return NotFound(new { error = "Buyurtma topilmadi" });
+
+        if (order.PaymentStatus == PaymentStatus.Tolangan)
+            return BadRequest(new { error = "Allaqachon tasdiqlangan" });
+
+        order.PaymentStatus = PaymentStatus.Tolangan;
+        order.PaidAt = DateTime.UtcNow;
+
+        // To'lov tasdiqlangach buyurtmani "Tasdiqlangan" holatiga o'tkazamiz
+        var oldStatus = order.Status;
+        if (order.Status == OrderStatus.Yangi)
+        {
+            order.Status = OrderStatus.Tasdiqlangan;
+            db.OrderStatusHistories.Add(new OrderStatusHistory
+            {
+                OrderId = order.Id,
+                OldStatus = oldStatus,
+                NewStatus = OrderStatus.Tasdiqlangan,
+                Comment = "To'lov tasdiqlandi",
+                ChangedByUserId = CurrentUserId
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        await audit.LogAsync("PaymentConfirmed", "Order", order.Id,
+            $"#{order.OrderNumber}: to'lov tasdiqlandi ({order.TotalAmount:N0} so'm)",
+            userId: CurrentUserId, ct: ct);
+
+        try
+        {
+            if (oldStatus != order.Status)
+                await notify.NotifyOrderStatusChangedAsync(
+                    order.UserId, order.OrderNumber, oldStatus, order.Status, order.TrackingNumber, ct);
+        }
+        catch { /* notify xatosi to'lovga ta'sir qilmasligi kerak */ }
+
+        return Ok(new { message = "To'lov tasdiqlandi", paymentStatus = order.PaymentStatus.ToString(), orderStatus = order.Status.ToString() });
+    }
+
+    /// <summary>To'lov URL yaratish (Click/Payme) — config'dan rekvizitlar olinadi</summary>
+    [Authorize]
+    [HttpPost("create-link")]
+    public async Task<IActionResult> CreatePaymentLink([FromBody] CreatePaymentRequest request, CancellationToken ct)
+    {
+        var order = await GetOwnOrderAsync(request.OrderId, ct);
+        if (order is null) return NotFound(new { error = "Buyurtma topilmadi" });
+
+        var provider = request.Provider.ToLowerInvariant();
+        string url;
+
+        switch (provider)
+        {
+            case "click":
+                if (!config.GetValue("Payments:Click:Enabled", false))
+                    return BadRequest(new { error = "Click to'lovi hozircha faol emas" });
+                var serviceId = config["Payments:Click:ServiceId"];
+                var clickMerchant = config["Payments:Click:MerchantId"];
+                url = $"https://my.click.uz/services/pay?service_id={serviceId}&merchant_id={clickMerchant}" +
+                      $"&amount={order.TotalAmount}&transaction_param={order.OrderNumber}";
+                break;
+
+            case "payme":
+                if (!config.GetValue("Payments:Payme:Enabled", false))
+                    return BadRequest(new { error = "Payme to'lovi hozircha faol emas" });
+                var paymeMerchant = config["Payments:Payme:MerchantId"];
+                var raw = $"m={paymeMerchant};ac.order_id={order.OrderNumber};a={(long)(order.TotalAmount * 100)}";
+                var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(raw));
+                url = $"https://checkout.paycom.uz/{encoded}";
+                break;
+
+            default:
+                return BadRequest(new { error = "Noma'lum to'lov tizimi (click yoki payme)" });
+        }
+
+        order.PaymentMethod = provider == "click" ? PaymentMethod.Click : PaymentMethod.Payme;
+        await db.SaveChangesAsync(ct);
+
+        return Ok(new { url, orderNumber = order.OrderNumber, amount = order.TotalAmount });
+    }
+
+    /// <summary>Click webhook (Click.uz to'lov tasdig'i) — placeholder</summary>
     [HttpPost("click/webhook")]
     [AllowAnonymous]
     public async Task<IActionResult> ClickWebhook([FromForm] ClickRequest request, CancellationToken ct)
     {
-        // TODO: imzo (sign_string) tekshiruvi
+        // TODO: imzo (sign_string) tekshiruvi — config["Payments:Click:SecretKey"]
         // TODO: action: 0 = Prepare, 1 = Complete
 
         var order = await db.Orders
@@ -28,47 +184,30 @@ public class PaymentsController(AppDbContext db) : BaseController
 
         if (request.Action == 1) // Complete
         {
-            order.Status = Domain.Enums.OrderStatus.Tasdiqlangan;
+            order.PaymentStatus = PaymentStatus.Tolangan;
+            order.PaidAt = DateTime.UtcNow;
+            if (order.Status == OrderStatus.Yangi) order.Status = OrderStatus.Tasdiqlangan;
             await db.SaveChangesAsync(ct);
         }
 
         return Ok(new { error = 0, error_note = "Success", merchant_trans_id = order.OrderNumber });
     }
 
-    /// <summary>Payme webhook</summary>
+    /// <summary>Payme webhook — placeholder</summary>
     [HttpPost("payme/webhook")]
     [AllowAnonymous]
-    public async Task<IActionResult> PaymeWebhook([FromBody] PaymeRequest request, CancellationToken ct)
+    public IActionResult PaymeWebhook([FromBody] PaymeRequest request)
     {
-        // TODO: Basic Auth tekshiruvi
+        // TODO: Basic Auth tekshiruvi — config["Payments:Payme:SecretKey"]
         // TODO: methods: CheckPerformTransaction, CreateTransaction, PerformTransaction, CancelTransaction
-
         return Ok(new { result = new { state = 1 } });
     }
 
-    /// <summary>To'lov URL yaratish (Click/Payme)</summary>
-    [Authorize]
-    [HttpPost("create-link")]
-    public async Task<IActionResult> CreatePaymentLink([FromBody] CreatePaymentRequest request, CancellationToken ct)
-    {
-        var order = await db.Orders
-            .FirstOrDefaultAsync(o => o.Id == request.OrderId && o.UserId == CurrentUserId, ct);
-        if (order is null) return NotFound();
-
-        // TODO: Click/Payme uchun haqiqiy URL yaratish
-        var url = request.Provider.ToLower() switch
-        {
-            "click" => $"https://my.click.uz/services/pay?service_id=YOUR_SERVICE&merchant_id=YOUR_MERCHANT&amount={order.TotalAmount}&transaction_param={order.OrderNumber}",
-            "payme" => $"https://checkout.paycom.uz/{Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"m=YOUR_MERCHANT;ac.order_id={order.OrderNumber};a={(long)(order.TotalAmount * 100)}"))}",
-            _ => ""
-        };
-
-        if (string.IsNullOrEmpty(url))
-            return BadRequest(new { error = "Noma'lum to'lov tizimi (click yoki payme)" });
-
-        return Ok(new { url, orderNumber = order.OrderNumber, amount = order.TotalAmount });
-    }
+    private Task<Order?> GetOwnOrderAsync(Guid orderId, CancellationToken ct) =>
+        db.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == CurrentUserId, ct);
 }
+
+public record SubmitReceiptRequest(string ReceiptUrl);
 
 public record ClickRequest(
     long ClickTransId,

@@ -133,7 +133,9 @@ public class OrderService(AppDbContext db, IAuditService audit, INotificationSer
             .Select(o => new OrderListDto(
                 o.Id, o.OrderNumber, o.Status, GetStatusLabel(o.Status),
                 o.TotalAmount, o.Items.Count, o.User.FullName, o.User.Phone,
-                o.IsTelegramOrder, o.CreatedAt, o.TrackingNumber
+                o.IsTelegramOrder, o.PaymentMethod, o.PaymentStatus,
+                GetPaymentStatusLabel(o.PaymentStatus), o.PaymentReceiptUrl,
+                o.CreatedAt, o.TrackingNumber
             ))
             .ToListAsync(ct);
 
@@ -251,6 +253,8 @@ public class OrderService(AppDbContext db, IAuditService audit, INotificationSer
             o.Id, o.OrderNumber, o.Status, GetStatusLabel(o.Status),
             o.SubTotal, o.DeliveryFee, o.DiscountAmount, o.TotalAmount,
             o.DeliveryAddress, o.Note, o.TrackingNumber, o.IsTelegramOrder,
+            o.PaymentMethod, o.PaymentStatus, GetPaymentStatusLabel(o.PaymentStatus),
+            o.PaymentReceiptUrl, o.PaidAt,
             o.User.FullName, o.User.Phone,
             o.Diller?.BusinessName,
             o.Items.Select(i => new OrderItemDto(
@@ -277,6 +281,15 @@ public class OrderService(AppDbContext db, IAuditService audit, INotificationSer
         OrderStatus.Yetkazildi => "Yetkazildi",
         OrderStatus.Bekor_qilindi => "Bekor qilindi",
         OrderStatus.Qaytarildi => "Qaytarildi",
+        _ => "Noma'lum"
+    };
+
+    private static string GetPaymentStatusLabel(PaymentStatus status) => status switch
+    {
+        PaymentStatus.Kutilmoqda => "To'lov kutilmoqda",
+        PaymentStatus.TasdiqKutilmoqda => "Tasdiq kutilmoqda",
+        PaymentStatus.Tolangan => "To'langan",
+        PaymentStatus.BekorQilindi => "Bekor qilindi",
         _ => "Noma'lum"
     };
 }

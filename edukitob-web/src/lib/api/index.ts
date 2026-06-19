@@ -6,7 +6,7 @@ export { ordersApi } from "./orders";
 export type { CreateOrderPayload } from "./orders";
 export { adminApi } from "./admin";
 export { paymentsApi } from "./payments";
-export type { PaymentProvider } from "./payments";
+export type { PaymentProvider, PaymentMethodsInfo } from "./payments";
 export { deliveryApi } from "./delivery";
 export type { DeliveryQuote } from "./delivery";
 export { courierApi } from "./courier";

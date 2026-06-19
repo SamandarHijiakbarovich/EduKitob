@@ -22,14 +22,15 @@ public class AuthServiceTests
         };
         var config = new ConfigurationBuilder().AddInMemoryCollection(inMemoryConfig).Build();
         var jwt = new JwtService(config);
-        return new AuthService(db, jwt);
+        return new AuthService(db, jwt, new FakeAuditService());
     }
 
     [Fact]
     public async Task RegisterAsync_ShouldCreateUser_WithRepetitorProfile()
     {
         var service = CreateService();
-        var dto = new RegisterDto("Test User", "+998901234500", "TestPass123");
+        var dto = new RegisterDto("Test User", "+998901234500", "TestPass123",
+            Domain.Enums.UserRole.Repetitor);
 
         var result = await service.RegisterAsync(dto);
 

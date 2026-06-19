@@ -26,7 +26,7 @@ public class BookServiceTests
         db.Nashriyotlar.Add(nashriyot);
         db.SaveChanges();
 
-        return (new BookService(db), category.Id, nashriyot.Id);
+        return (new BookService(db, new FakeAuditService()), category.Id, nashriyot.Id);
     }
 
     [Fact]

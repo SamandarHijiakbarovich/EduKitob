@@ -117,6 +117,14 @@ export type OrderStatus =
   | "Bekor_qilindi"
   | "Qaytarildi";
 
+export type PaymentMethod = "Naqd" | "Karta" | "Click" | "Payme";
+
+export type PaymentStatus =
+  | "Kutilmoqda"
+  | "TasdiqKutilmoqda"
+  | "Tolangan"
+  | "BekorQilindi";
+
 export interface OrderItem {
   bookId: string;
   bookTitle: string;
@@ -140,6 +148,11 @@ export interface Order {
   note?: string | null;
   trackingNumber?: string | null;
   isTelegramOrder: boolean;
+  paymentMethod?: PaymentMethod | null;
+  paymentStatus: PaymentStatus;
+  paymentStatusLabel: string;
+  paymentReceiptUrl?: string | null;
+  paidAt?: string | null;
   userFullName: string;
   userPhone: string;
   dillerName?: string | null;
@@ -158,6 +171,11 @@ export interface OrderListItem {
   userFullName: string;
   userPhone: string;
   isTelegramOrder: boolean;
+  paymentMethod?: PaymentMethod | null;
+  paymentStatus: PaymentStatus;
+  paymentStatusLabel: string;
+  paymentReceiptUrl?: string | null;
+  trackingNumber?: string | null;
   createdAt: string;
 }
 

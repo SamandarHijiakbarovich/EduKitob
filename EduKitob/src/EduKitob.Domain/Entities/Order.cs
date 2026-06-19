@@ -24,6 +24,12 @@ public class Order : BaseEntity
     public Guid? AddressId { get; set; }
     public Address? Address { get; set; }
 
+    // To'lov ma'lumotlari
+    public PaymentMethod? PaymentMethod { get; set; }
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Kutilmoqda;
+    public string? PaymentReceiptUrl { get; set; }   // Karta o'tkazmasi cheki (skrinshot)
+    public DateTime? PaidAt { get; set; }
+
     public string? Note { get; set; }
     public string? TrackingNumber { get; set; }
     public DateTime? DeliveredAt { get; set; }

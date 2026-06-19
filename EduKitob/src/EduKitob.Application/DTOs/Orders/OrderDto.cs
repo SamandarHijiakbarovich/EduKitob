@@ -16,6 +16,11 @@ public record OrderDto(
     string? Note,
     string? TrackingNumber,
     bool IsTelegramOrder,
+    PaymentMethod? PaymentMethod,
+    PaymentStatus PaymentStatus,
+    string PaymentStatusLabel,
+    string? PaymentReceiptUrl,
+    DateTime? PaidAt,
     string UserFullName,
     string UserPhone,
     string? DillerName,
@@ -57,6 +62,10 @@ public record OrderListDto(
     string UserFullName,
     string UserPhone,
     bool IsTelegramOrder,
+    PaymentMethod? PaymentMethod,
+    PaymentStatus PaymentStatus,
+    string PaymentStatusLabel,
+    string? PaymentReceiptUrl,
     DateTime CreatedAt,
     string? TrackingNumber
 );
