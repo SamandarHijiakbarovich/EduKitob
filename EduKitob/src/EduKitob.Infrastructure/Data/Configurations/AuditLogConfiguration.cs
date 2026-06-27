@@ -12,8 +12,8 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         b.Property(e => e.Action).HasMaxLength(100).IsRequired();
         b.Property(e => e.EntityType).HasMaxLength(50).IsRequired();
         b.Property(e => e.Description).HasMaxLength(500);
-        b.Property(e => e.OldValue).HasColumnType("nvarchar(max)");
-        b.Property(e => e.NewValue).HasColumnType("nvarchar(max)");
+        b.Property(e => e.OldValue).HasColumnType("text");
+        b.Property(e => e.NewValue).HasColumnType("text");
         b.Property(e => e.IpAddress).HasMaxLength(45);
         b.Property(e => e.UserAgent).HasMaxLength(500);
 

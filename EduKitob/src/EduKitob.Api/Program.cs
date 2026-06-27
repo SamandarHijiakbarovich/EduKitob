@@ -119,9 +119,9 @@ try
 
     // Health Checks
     builder.Services.AddHealthChecks()
-        .AddSqlServer(
+        .AddNpgSql(
             connectionString: builder.Configuration.GetConnectionString("DefaultConnection")!,
-            name: "sql-server",
+            name: "postgres",
             tags: ["db", "sql"]);
 
     builder.Services.AddInfrastructure(builder.Configuration);
